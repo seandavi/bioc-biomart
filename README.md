@@ -23,9 +23,12 @@ the gene marts (`mart_transcript_variation` tables), the mouse-strains mart and 
 
 ## How it works
 
-```
-biomaRt ──HTTPS──> Cloudflare ──> Traefik ──> biomart (Go) ──MySQL protocol──> StarRocks
-```
+![Architecture: biomaRt sends martservice queries over HTTPS through Cloudflare and Traefik to the Go server, which answers metadata requests from embedded archive responses and queries with SQL against StarRocks; bmload loads Ensembl's release 116 MySQL dumps into StarRocks once; the conformance suite records answers from the Ensembl archive and checks the server against them.](docs/architecture.svg)
+
+*Figure: how a query is answered. Top: each request goes from biomaRt through Cloudflare and
+Traefik to the Go server, which queries StarRocks (or, untested, MySQL). Middle: the frozen
+release 116 data is loaded once. Bottom: the conformance suite checks the server against
+answers recorded from the Ensembl archive. Regenerate with `python3 docs/make_figures.py`.*
 
 - **Data** is Ensembl's own mart MySQL dumps (`ftp.ensembl.org/pub/release-116/mysql/`), loaded
   table for table into StarRocks by `cmd/bmload`. Integer columns stay integers; floats and
@@ -102,3 +105,8 @@ Quirks that are reproduced because clients may depend on them: case-insensitive 
 attribute-page and `maxSelect` validation errors, `;`-merged attribute values and dropped trailing
 empty columns in sequence results, the one-base-short upstream flank on the last UTR sequence of a
 query, and case-sensitive attribute names.
+
+## Contributing and license
+
+Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md). The code is released under the [MIT License](LICENSE).
