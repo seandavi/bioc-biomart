@@ -53,18 +53,30 @@ def record(groups):
     for group, c, path in cases(groups):
         if path.exists() or path.with_suffix("").with_suffix(".digest.json").exists():
             continue
+        if c.get("bytes", 0) > 30e6:
+            continue  # whole-genome dumps this size take the archive many minutes, if they finish at all
         path.parent.mkdir(parents=True, exist_ok=True)
         for attempt in range(8):
             try:
-                body = post(REFERENCE, c["xml"])
+                body = post(REFERENCE, c["xml"], timeout=300)
                 if LINKED.search(c["xml"]) and attempt < 7 and (b"_flank NOT FOUND" in body[:200] or body.count(b"\n") <= 1):
                     time.sleep(3)  # ask again until a worker answers with rows
                     continue
                 break
+            except TimeoutError as e:
+                print(f"  timeout {c['id']}", flush=True)
+                attempt = 99
+                break
             except Exception as e:  # the archive throws intermittent 5xx, and 429 when pushed
+                if "timed out" in str(e):
+                    print(f"  timeout {c['id']}", flush=True)
+                    attempt = 99
+                    break
                 print(f"  retry {c['id']}: {e}", flush=True)
                 time.sleep(180 if "429" in str(e) else 10 * (attempt + 1))
         else:
+            continue
+        if attempt == 99:
             continue
         if len(body) > BIG:
             path.with_suffix("").with_suffix(".digest.json").write_text(json.dumps(digest(body)))
@@ -72,7 +84,7 @@ def record(groups):
             with gzip.GzipFile(path, "wb", mtime=0) as f:
                 f.write(body)
         print(f"{c['id']}\t{len(body)}", flush=True)
-        time.sleep(1.0)  # one request at a time, gently: the archive rate-limits
+        time.sleep(2.0)  # one request at a time, gently: the archive rate-limits
 
 
 def check(base, groups):
@@ -97,8 +109,8 @@ def check(base, groups):
             res = "pass"
         elif norm(got) == norm(want):
             res = "order"
-        elif "[ref-unreliable]" in c.get("note", "") and want.count(b"\n") <= 1 < got.count(b"\n"):
-            res = "unverified"  # the archive answers these linked queries with no rows
+        elif LINKED.search(c["xml"]) and (want.count(b"\n") <= 1 or b"_flank NOT FOUND" in want[:200]) and got.count(b"\n") > 1:
+            res = "unverified"  # the archive answered this linked query with no rows, even after retries
         elif "[known-deviation]" in c.get("note", ""):
             res = "deviation"  # documented in README: we differ on purpose
         else:
