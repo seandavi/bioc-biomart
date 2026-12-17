@@ -1,5 +1,5 @@
-# biomart.bioconductor.org: the martservice shim, behind Traefik and
-# Cloudflare (orange cloud). StarRocks is reached over the shared `proxy`
+# biomart.cancerdatasci.org: the martservice shim, behind Traefik and
+# Cloudflare (orange cloud). To add a hostname later, extend the router rule. StarRocks is reached over the shared `proxy`
 # network as starrocks-fe:9030 with a read-only account.
 # Deploy with ./deploy.sh (pulls the password from Secret Manager).
 services:
@@ -10,7 +10,7 @@ services:
     restart: unless-stopped
     environment:
       - STARROCKS_DSN
-      - PUBLIC_HOST=${PUBLIC_HOST:-biomart.bioconductor.org}
+      - PUBLIC_HOST=${PUBLIC_HOST:-biomart.cancerdatasci.org}
     networks:
       - proxy
     deploy:
@@ -21,7 +21,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=proxy"
-      - "traefik.http.routers.bioc-biomart.rule=Host(`${PUBLIC_HOST:-biomart.bioconductor.org}`)"
+      - "traefik.http.routers.bioc-biomart.rule=Host(`${PUBLIC_HOST:-biomart.cancerdatasci.org}`)"
       - "traefik.http.routers.bioc-biomart.entrypoints=websecure"
       - "traefik.http.routers.bioc-biomart.tls=true"
       # No certresolver: the host is orange-cloud, so Traefik serves the

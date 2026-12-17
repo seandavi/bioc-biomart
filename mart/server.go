@@ -168,7 +168,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Write(raw)
 	default:
-		fmt.Fprint(w, "BioMart martservice for Ensembl 116 (biomart.bioconductor.org). Pass type=registry|datasets|attributes|filters|configuration|version, or query=<Query XML>.\n")
+		fmt.Fprint(w, "BioMart martservice for Ensembl 116 (biomart.cancerdatasci.org). Pass type=registry|datasets|attributes|filters|configuration|version, or query=<Query XML>.\n")
 	}
 }
 

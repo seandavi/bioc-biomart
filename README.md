@@ -7,9 +7,12 @@ works against it unchanged:
 ```r
 library(biomaRt)
 mart <- useMart("ENSEMBL_MART_ENSEMBL", dataset = "hsapiens_gene_ensembl",
-                host = "https://biomart.bioconductor.org")
+                host = "https://biomart.cancerdatasci.org")
 getBM(c("ensembl_gene_id", "hgnc_symbol"), filters = "hgnc_symbol", values = "TP53", mart = mart)
 ```
+
+`biomart.cancerdatasci.org` is the testing hostname; `biomart.bioconductor.org` is reserved for
+when the service is announced.
 
 Served: the gene marts (`<species>_gene_ensembl`) and sequences for human, mouse, rat, zebrafish,
 fly, worm and yeast. Not loaded: the variation and regulation marts, the variant attributes of
