@@ -47,6 +47,23 @@ biomaRt ──HTTPS──> Cloudflare ──> Traefik ──> biomart (Go) ─�
 service reads StarRocks as the read-only user `biomart`; `STARROCKS_DSN` is its only required
 setting.
 
+## Running against MySQL
+
+The server has only been run against StarRocks, but it uses the MySQL protocol (`go-sql-driver/mysql`)
+and generates MySQL-style SQL over the same tables and columns as Ensembl's mart dumps, so it should also work against the mart
+databases in MySQL. `STARROCKS_DSN` takes any `go-sql-driver/mysql` DSN. This is untested, with three known caveats:
+
+- **Value filters defeat MySQL indexes.** Filters are rendered as `lower(column) = 'value'` to
+  reproduce the marts' case-insensitive `latin1_swedish_ci` collation on StarRocks. On MySQL the
+  collation already does this, and wrapping the column stops MySQL from using its index, so filters
+  such as `hgnc_symbol` would scan whole tables. On MySQL, compare the bare column instead (the
+  `default` branch of `cmp` in `mart/query.go`).
+- **Numeric filters on float or decimal columns** use `CAST(column AS DOUBLE)`, which needs MySQL 8.0.17 or later.
+- **Performance is unmeasured.** Replacing the Perl server should help every query. StarRocks is
+  columnar and spreads a query across cores; MySQL runs each query on one core, so large exports
+  and multi-table joins are where the two backends should differ most. The benchmarks quoted for
+  this service were run on StarRocks only.
+
 ## Conformance
 
 The archive is frozen, so every response recorded from it is a permanent expected result.
