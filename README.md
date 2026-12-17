@@ -63,6 +63,9 @@ Two result classes are not failures:
 ## Deliberate differences from the archive
 
 - `getLDS` returns the homolog pairs. The archive returns an empty table for most inputs.
+- Gene-level sequence types (`gene_exon_intron`, `gene_flank`, `coding_gene_flank`) return
+  sequences for every dataset. The archive returns none for human and fly; its worm answers
+  match ours.
 - A query with `limitSize` returns the first rows in key order; the archive returns the first
   rows in MySQL's physical table order.
 - A sequence attribute requested on its own returns the sequences; the archive returns nothing
