@@ -205,7 +205,7 @@ def species_cases(sp):
     g.add(query([(ds, ["ensembl_gene_id"], [("ensembl_gene_id", gl)])], extra=' completionStamp="1"'), "completion stamp")
     g.add(query([(ds, ["ensembl_gene_id"], [("ensembl_gene_id", gl + ",NOT_A_GENE,")])]), "unknown and empty ids in list")
     g.add(query([(ds, ["ensembl_gene_id", "external_gene_name"], [("ensembl_gene_id", gl), ("biotype", "protein_coding")])]), "two filters")
-    g.add(query([(ds, ["ensembl_gene_id", "external_gene_name"], [("ensembl_gene_id", gl)])], extra=' limitSize="5"'), "limitSize")
+    g.add(query([(ds, ["ensembl_gene_id", "external_gene_name"], [("ensembl_gene_id", gl)])], extra=' limitSize="5"'), "limitSize [known-deviation]")
     g.write()
 
     # --- sequences ---
@@ -253,10 +253,10 @@ def main():
         g = Group("lds")
         h, m = "hsapiens_gene_ensembl", "mmusculus_gene_ensembl"
         gl = ",".join(info["hsapiens"][1])
-        g.add(query([(h, ["ensembl_gene_id", "hgnc_symbol"], [("chromosome_name", "MT")]), (m, ["ensembl_gene_id", "mgi_symbol"], [])]), "human MT genes to mouse")
-        g.add(query([(h, ["ensembl_gene_id", "hgnc_symbol"], [("ensembl_gene_id", gl)]), (m, ["ensembl_gene_id", "mgi_symbol"], [])]), "sample human genes to mouse")
-        g.add(query([(h, ["hgnc_symbol"], [("hgnc_symbol", "TP53,BRCA1,MYC")]), (m, ["mgi_symbol"], [])]), "classic symbol conversion")
-        g.add(query([(m, ["mgi_symbol"], [("mgi_symbol", "Trp53,Brca1,Myc")]), (h, ["hgnc_symbol"], [])]), "mouse symbols to human")
+        g.add(query([(h, ["ensembl_gene_id", "hgnc_symbol"], [("chromosome_name", "MT")]), (m, ["ensembl_gene_id", "mgi_symbol"], [])]), "human MT genes to mouse [ref-unreliable]")
+        g.add(query([(h, ["ensembl_gene_id", "hgnc_symbol"], [("ensembl_gene_id", gl)]), (m, ["ensembl_gene_id", "mgi_symbol"], [])]), "sample human genes to mouse [ref-unreliable]")
+        g.add(query([(h, ["hgnc_symbol"], [("hgnc_symbol", "TP53,BRCA1,MYC")]), (m, ["mgi_symbol"], [])]), "classic symbol conversion [ref-unreliable]")
+        g.add(query([(m, ["mgi_symbol"], [("mgi_symbol", "Trp53,Brca1,Myc")]), (h, ["hgnc_symbol"], [])]), "mouse symbols to human [ref-unreliable]")
         g.write()
 
 

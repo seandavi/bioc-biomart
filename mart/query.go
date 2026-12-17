@@ -402,11 +402,6 @@ func (s *Server) Run(w io.Writer, queryXML string) error {
 		if len(p.sel) == 0 {
 			return usagef("Query has no attributes")
 		}
-		if n, _ := strconv.Atoi(q.LimitSize); n > 0 && !distinct {
-			{
-				p.orderBy = []string{"main." + ident(p.ds.Keys[0])} // first rows in table order, as MySQL gives them
-			}
-		}
 		stmt = p.sql(distinct)
 	} else {
 		var err error
@@ -414,10 +409,15 @@ func (s *Server) Run(w io.Writer, queryXML string) error {
 			return err
 		}
 	}
-	if n, _ := strconv.Atoi(q.LimitSize); n > 0 {
-		stmt += " LIMIT " + strconv.Itoa(n)
-		if st, _ := strconv.Atoi(q.LimitStart); st > 0 {
-			stmt = strings.TrimSuffix(stmt, " LIMIT "+strconv.Itoa(n)) + fmt.Sprintf(" LIMIT %d, %d", st, n)
+	if n, _ := strconv.Atoi(q.LimitSize); n > 0 && len(dss) == 1 {
+		// BioMart limits the SQL (rows come in table order) and removes
+		// duplicates afterwards, so a limited unique query can return fewer rows.
+		p := parts[0]
+		p.orderBy = []string{"main." + ident(p.ds.Keys[0])}
+		st, _ := strconv.Atoi(q.LimitStart)
+		stmt = fmt.Sprintf("%s LIMIT %d, %d", p.sql(false), max(st, 0), n)
+		if distinct {
+			stmt = "SELECT DISTINCT * FROM (" + stmt + ") t"
 		}
 	}
 	rows, err := s.DB.Query(stmt)
