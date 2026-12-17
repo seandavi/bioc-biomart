@@ -1,8 +1,9 @@
 # bioc-biomart
 
-A replacement for the Ensembl BioMart web service, frozen at Ensembl 116 (June 2026), the last
-release with marts. It speaks the BioMart 0.7 `martservice` protocol, so the `biomaRt` R package
-works against it unchanged:
+A bridge that keeps the `biomaRt` R package useful while Ensembl prepares the service that will
+replace BioMart. Ensembl 116 (June 2026) was the last release with marts; this service answers
+BioMart queries from a copy of that release, so existing `biomaRt` code keeps working by changing
+only the host:
 
 ```r
 library(biomaRt)
@@ -11,8 +12,10 @@ mart <- useMart("ENSEMBL_MART_ENSEMBL", dataset = "hsapiens_gene_ensembl",
 getBM(c("ensembl_gene_id", "hgnc_symbol"), filters = "hgnc_symbol", values = "TP53", mart = mart)
 ```
 
-`biomart.cancerdatasci.org` is the testing hostname; `biomart.bioconductor.org` is reserved for
-when the service is announced.
+It is not a new annotation resource and it will not follow Ensembl past release 116: the data is
+frozen, and the service is meant to be retired once Ensembl's replacement covers what `biomaRt`
+users need. It speaks the BioMart 0.7 `martservice` protocol, so nothing in the R package has to
+change. `biomart.cancerdatasci.org` is a testing hostname.
 
 Served: the gene marts (`<species>_gene_ensembl`) and sequences for human, mouse, rat, zebrafish,
 fly, worm and yeast. Not loaded: the variation and regulation marts, the variant attributes of
