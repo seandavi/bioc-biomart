@@ -56,6 +56,8 @@ def record(groups):
         if c.get("bytes", 0) > 30e6:
             continue  # whole-genome dumps this size take the archive many minutes, if they finish at all
         path.parent.mkdir(parents=True, exist_ok=True)
+        hint = f" ~{c['bytes'] / 1e6:.1f}MB" if c.get("bytes") else ""
+        print(f"-> {c['id']}{hint}", flush=True)  # before the request: a slow case is not a hang
         for attempt in range(8):
             try:
                 body = post(REFERENCE, c["xml"], timeout=300)
