@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 860" width="1400" height="860" role="img" aria-label="bioc-biomart architecture">
+<title>bioc-biomart architecture</title>
+<defs><marker id="ah-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a9b8ca"/></marker><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4aa8e8"/></marker><marker id="ah-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9fd05a"/></marker><marker id="ah-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f2b441"/></marker><marker id="ah-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b49cff"/></marker></defs>
+<rect width="1400" height="860" rx="18" fill="#0b1522"/>
+<text x="40" y="52" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="26" fill="#e8eef6" font-weight="700" text-anchor="start" xml:space="preserve">bioc-biomart: how a biomaRt query is answered</text>
+<rect x="20" y="100" width="1360" height="290" rx="16" fill="none" stroke="#4aa8e8" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.7"/>
+<text x="36" y="91" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" fill="#4aa8e8" font-weight="700" text-anchor="start" xml:space="preserve">SERVING (EVERY QUERY)</text>
+<rect x="40" y="130" width="200" height="120" rx="12" fill="#4aa8e81f" stroke="#4aa8e8" stroke-width="2"/>
+<text x="56" y="160" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#e8eef6" font-weight="650" text-anchor="start" xml:space="preserve">biomaRt (R)</text>
+<text x="56" y="188" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">useMart(host=)</text>
+<text x="56" y="210" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">getBM, getLDS,</text>
+<text x="56" y="232" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">getSequence</text>
+<rect x="290" y="130" width="220" height="120" rx="12" fill="#f2b4411f" stroke="#f2b441" stroke-width="2"/>
+<text x="306" y="160" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#e8eef6" font-weight="650" text-anchor="start" xml:space="preserve">Cloudflare + Traefik</text>
+<text x="306" y="188" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">HTTPS, routing</text>
+<rect x="560" y="120" width="420" height="250" rx="12" fill="#4aa8e81f" stroke="#4aa8e8" stroke-width="2"/>
+<text x="576" y="150" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#e8eef6" font-weight="650" text-anchor="start" xml:space="preserve">biomart server (Go)</text>
+<text x="576" y="178" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">BioMart 0.7 martservice</text>
+<text x="576" y="200" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">metadata: recorded archive</text>
+<text x="576" y="222" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">  responses, embedded (meta/116)</text>
+<text x="576" y="244" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">queries: DatasetConfig XML -&gt;</text>
+<text x="576" y="266" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">  one SQL statement (TableSet port)</text>
+<text x="576" y="288" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">sequences: stitched from</text>
+<text x="576" y="310" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">  100 kb chunks</text>
+<rect x="1040" y="120" width="280" height="135" rx="12" fill="#b49cff1f" stroke="#b49cff" stroke-width="2"/>
+<text x="1056" y="150" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#e8eef6" font-weight="650" text-anchor="start" xml:space="preserve">StarRocks</text>
+<text x="1056" y="178" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">ensembl_mart_116</text>
+<text x="1056" y="200" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">sequence_mart_116</text>
+<text x="1056" y="222" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">read-only account</text>
+<rect x="1040" y="272" width="280" height="100" rx="12" fill="#b49cff1f" stroke="#b49cff" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="1056" y="302" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#e8eef6" font-weight="650" text-anchor="start" xml:space="preserve">MySQL (alternative)</text>
+<text x="1056" y="330" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">Ensembl&#x27;s own mart DBs;</text>
+<text x="1056" y="352" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">untested</text>
+<path d="M240,190 L288,190" fill="none" stroke="#4aa8e8" stroke-width="2.5" marker-end="url(#ah-blue)"/>
+<path d="M510,190 L558,190" fill="none" stroke="#4aa8e8" stroke-width="2.5" marker-end="url(#ah-blue)"/>
+<path d="M980,190 L1038,190" fill="none" stroke="#4aa8e8" stroke-width="2.5" marker-end="url(#ah-blue)"/>
+<rect x="989.91" y="160" width="38.18" height="22" rx="5" fill="#0b1522"/>
+<text x="1009" y="176" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" fill="#a9b8ca" font-weight="400" text-anchor="middle" xml:space="preserve">SQL</text>
+<path d="M980,325 L1038,325" fill="none" stroke="#b49cff" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#ah-violet)"/>
+<text x="1009" y="352" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" fill="#a9b8ca" font-weight="400" text-anchor="middle" xml:space="preserve">same</text>
+<text x="1009" y="366" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" fill="#a9b8ca" font-weight="400" text-anchor="middle" xml:space="preserve">SQL</text>
+<rect x="20" y="440" width="1360" height="140" rx="16" fill="none" stroke="#9fd05a" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.7"/>
+<text x="36" y="431" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" fill="#9fd05a" font-weight="700" text-anchor="start" xml:space="preserve">LOAD (ONCE; THE DATA IS FROZEN)</text>
+<rect x="40" y="460" width="420" height="100" rx="12" fill="#f2b4411f" stroke="#f2b441" stroke-width="2"/>
+<text x="56" y="490" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#e8eef6" font-weight="650" text-anchor="start" xml:space="preserve">Ensembl FTP, release 116</text>
+<text x="56" y="518" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">MySQL dumps of the gene and</text>
+<text x="56" y="540" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">sequence marts</text>
+<rect x="560" y="460" width="420" height="100" rx="12" fill="#9fd05a1f" stroke="#9fd05a" stroke-width="2"/>
+<text x="576" y="490" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#e8eef6" font-weight="650" text-anchor="start" xml:space="preserve">bmload (Go)</text>
+<text x="576" y="518" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">table for table, same columns;</text>
+<text x="576" y="540" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">floats kept as dumped text</text>
+<path d="M460,510 L558,510" fill="none" stroke="#9fd05a" stroke-width="2.5" marker-end="url(#ah-green)"/>
+<path d="M980,510 L1345,510 L1345,200 L1322,200" fill="none" stroke="#9fd05a" stroke-width="2.5" marker-end="url(#ah-green)"/>
+<rect x="20" y="630" width="1360" height="140" rx="16" fill="none" stroke="#f2b441" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.7"/>
+<text x="36" y="621" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" fill="#f2b441" font-weight="700" text-anchor="start" xml:space="preserve">CONFORMANCE (OFFLINE)</text>
+<rect x="40" y="650" width="420" height="100" rx="12" fill="#f2b4411f" stroke="#f2b441" stroke-width="2"/>
+<text x="56" y="680" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#e8eef6" font-weight="650" text-anchor="start" xml:space="preserve">Ensembl 116 archive</text>
+<text x="56" y="708" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">jun2026.archive.ensembl.org</text>
+<text x="56" y="730" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">(the reference answers)</text>
+<rect x="560" y="650" width="420" height="100" rx="12" fill="#9fd05a1f" stroke="#9fd05a" stroke-width="2"/>
+<text x="576" y="680" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#e8eef6" font-weight="650" text-anchor="start" xml:space="preserve">conformance/run.py</text>
+<text x="576" y="708" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">~4,400 cases: every attribute and</text>
+<text x="576" y="730" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">filter, plus real package queries</text>
+<path d="M558,700 L462,700" fill="none" stroke="#f2b441" stroke-width="2.5" marker-end="url(#ah-amber)"/>
+<rect x="478.82" y="670" width="62.36" height="22" rx="5" fill="#0b1522"/>
+<text x="510" y="686" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" fill="#a9b8ca" font-weight="400" text-anchor="middle" xml:space="preserve">record</text>
+<path d="M980,700 L1010,700 L1010,400 L900,400 L900,373" fill="none" stroke="#f2b441" stroke-width="2.5" stroke-dasharray="2 6" marker-end="url(#ah-amber)"/>
+<rect x="982.85" y="593" width="54.3" height="22" rx="5" fill="#0b1522"/>
+<text x="1010" y="609" font-family="'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" fill="#a9b8ca" font-weight="400" text-anchor="middle" xml:space="preserve">check</text>
+<text x="40" y="812" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#e8eef6" font-weight="700" text-anchor="start" xml:space="preserve">Legend</text>
+<path d="M130,807 L176,807" fill="none" stroke="#4aa8e8" stroke-width="2.5" marker-end="url(#ah-blue)"/>
+<text x="186" y="812" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">query traffic</text>
+<path d="M336.6,807 L382.6,807" fill="none" stroke="#9fd05a" stroke-width="2.5" marker-end="url(#ah-green)"/>
+<text x="392.6" y="812" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">data load</text>
+<path d="M510.40000000000003,807 L556.4000000000001,807" fill="none" stroke="#f2b441" stroke-width="2.5" stroke-dasharray="2 6" marker-end="url(#ah-amber)"/>
+<text x="566.4000000000001" y="812" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">conformance check</text>
+<path d="M749.8,807 L795.8,807" fill="none" stroke="#b49cff" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#ah-violet)"/>
+<text x="805.8" y="812" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">alternative backend (untested)</text>
+<text x="40" y="840" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#a9b8ca" font-weight="400" text-anchor="start" xml:space="preserve">Box colors: blue = serving and clients, violet = data, green = build and load, amber = external services. Dashed box = not part of the deployment.</text>
+</svg>
