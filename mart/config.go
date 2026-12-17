@@ -45,6 +45,8 @@ const (
 
 type Filter struct {
 	Name       string
+	Display    string
+	Regexp     string // values must match, else "Wrong format value"
 	Col        *Attr
 	Kind       int
 	Op         string
@@ -62,7 +64,29 @@ type Link struct {
 	Default  bool
 }
 
+// Attribute pages keep their group/collection shape because BioMart rejects
+// queries that mix pages or exceed a group's or collection's maxSelect.
+type attrColl struct {
+	Display   string
+	MaxSelect int
+	Names     []string
+}
+
+type attrGroup struct {
+	Display   string
+	MaxSelect int
+	Colls     []attrColl
+}
+
+type attrPage struct {
+	Name        string
+	HideDisplay bool
+	Names       map[string]bool
+	Groups      []attrGroup
+}
+
 type Dataset struct {
+	Pages          []attrPage
 	Name, Type, DB string
 	Visible        bool
 	Mains, Keys    []string
@@ -93,8 +117,48 @@ func parseDataset(raw []byte, db string) (*Dataset, error) {
 		if page.XMLName.Local != "AttributePage" || page.hidden() {
 			continue
 		}
+		ap := attrPage{Name: page.a("internalName"), HideDisplay: page.a("hideDisplay") == "true", Names: map[string]bool{}}
+		for gi := range page.Nodes {
+			g := &page.Nodes[gi]
+			if g.hidden() {
+				continue
+			}
+			ag := attrGroup{Display: g.a("displayName")}
+			ag.MaxSelect, _ = strconv.Atoi(g.a("maxSelect"))
+			for ci := range g.Nodes {
+				c := &g.Nodes[ci]
+				if c.hidden() {
+					continue
+				}
+				ac := attrColl{Display: c.a("displayName")}
+				ac.MaxSelect, _ = strconv.Atoi(c.a("maxSelect"))
+				for li := range c.Nodes {
+					l := &c.Nodes[li]
+					// Placeholders for another dataset (sequences) are not this dataset's attributes.
+					if l.XMLName.Local != "AttributeDescription" || l.hidden() || (l.a("pointerDataset") != "" && l.a("pointerDataset") != d.Name) {
+						continue
+					}
+					n := strings.ToLower(l.a("internalName"))
+					if l.a("pointerDataset") != "" {
+						// A placeholder pointing back into this dataset stands for
+						// the attribute it points at (structure page gene ids).
+						if n = strings.ToLower(l.a("pointerAttribute")); n == "" {
+							continue
+						}
+					}
+					ac.Names = append(ac.Names, n)
+					ap.Names[n] = true
+				}
+				ag.Colls = append(ag.Colls, ac)
+			}
+			ap.Groups = append(ap.Groups, ag)
+		}
+		d.Pages = append(d.Pages, ap)
 		eachLeaf(page, "AttributeDescription", func(n *node) {
 			name := strings.ToLower(n.a("internalName"))
+			if n.a("pointerDataset") == d.Name {
+				return
+			}
 			if n.a("pointerDataset") != "" && n.a("pointerInterface") != "" {
 				if n.a("pointerFilter") != "" {
 					if d.Filters[n.a("internalName")] == nil {
@@ -121,7 +185,7 @@ func parseDataset(raw []byte, db string) (*Dataset, error) {
 		return &Attr{Name: n.a("internalName"), Table: n.a("tableConstraint"), Field: n.a("field"), Key: strings.ToLower(n.a("key"))}
 	}
 	mk := func(n *node) *Filter {
-		f := &Filter{Name: n.a("internalName"), Col: col(n), Op: n.a("qualifier")}
+		f := &Filter{Name: n.a("internalName"), Display: n.a("displayName"), Regexp: n.a("regexp"), Col: col(n), Op: n.a("qualifier")}
 		switch n.a("type") {
 		case "boolean":
 			f.Kind = kBool
@@ -214,4 +278,56 @@ func (d *Dataset) keyIndex(key string) int {
 		}
 	}
 	return 0
+}
+
+// validate applies BioMart's attribute rules (Query::validate): all of a
+// dataset's attributes must sit on one attribute page, within maxSelect.
+func (d *Dataset) validate(names []string) error {
+	var page *attrPage
+PAGE:
+	for i := range d.Pages {
+		p := &d.Pages[i]
+	ATT:
+		for _, n := range names {
+			if p.Names[n] {
+				continue
+			}
+			for j := range d.Pages {
+				if h := &d.Pages[j]; h.HideDisplay && h.Name != p.Name && h.Names[n] {
+					continue ATT
+				}
+			}
+			continue PAGE
+		}
+		page = p
+		break
+	}
+	if page == nil {
+		return usagef("Attributes from multiple attribute pages are not allowed")
+	}
+	want := map[string]int{}
+	for _, n := range names {
+		want[n]++
+	}
+	for _, g := range page.Groups {
+		groupSel := 0
+		for _, c := range g.Colls {
+			collSel := 0
+			for _, n := range c.Names {
+				for k := 0; k < want[n]; k++ {
+					if collSel == 0 {
+						groupSel++
+					}
+					collSel++
+					if g.MaxSelect > 0 && groupSel > g.MaxSelect {
+						return usagef("Too many attributes selected for %s", g.Display)
+					}
+					if c.MaxSelect > 0 && collSel > c.MaxSelect {
+						return usagef("Too many attributes selected for %s", c.Display)
+					}
+				}
+			}
+		}
+	}
+	return nil
 }

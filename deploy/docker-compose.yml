@@ -1,0 +1,33 @@
+# biomart.bioconductor.org: the martservice shim, behind Traefik and
+# Cloudflare (orange cloud). StarRocks is reached over the shared `proxy`
+# network as starrocks-fe:9030 with a read-only account.
+# Deploy with ./deploy.sh (pulls the password from Secret Manager).
+services:
+  biomart:
+    build: ..
+    image: bioc-biomart:latest
+    container_name: bioc-biomart
+    restart: unless-stopped
+    environment:
+      - STARROCKS_DSN
+      - PUBLIC_HOST=${PUBLIC_HOST:-biomart.bioconductor.org}
+    networks:
+      - proxy
+    deploy:
+      resources:
+        limits:
+          cpus: "8"
+          memory: 16G
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.bioc-biomart.rule=Host(`${PUBLIC_HOST:-biomart.bioconductor.org}`)"
+      - "traefik.http.routers.bioc-biomart.entrypoints=websecure"
+      - "traefik.http.routers.bioc-biomart.tls=true"
+      # No certresolver: the host is orange-cloud, so Traefik serves the
+      # Cloudflare Origin Cert (see monode infrastructure/compose/README.md).
+      - "traefik.http.services.bioc-biomart.loadbalancer.server.port=8080"
+
+networks:
+  proxy:
+    external: true

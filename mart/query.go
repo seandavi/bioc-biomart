@@ -6,6 +6,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -234,6 +235,15 @@ func (p *part) addFilter(qf qFilter, flanks map[string]int) error {
 	if len(vals) == 0 {
 		return nil
 	}
+	if f.Regexp != "" {
+		if re, err := regexp.Compile(f.Regexp); err == nil {
+			for _, v := range vals {
+				if !re.MatchString(v) {
+					return usagef("Wrong format value for %s", f.Display)
+				}
+			}
+		}
+	}
 	c, err := p.cmp(f.Col, f.Op, vals)
 	if err != nil {
 		return err
@@ -317,7 +327,7 @@ func (s *Server) Run(w io.Writer, queryXML string) error {
 	for i, ds := range dss {
 		parts[i] = s.newPart(ds)
 		for _, qa := range q.Datasets[i].Attrs {
-			a := ds.Attrs[strings.ToLower(qa.Name)]
+			a := ds.Attrs[qa.Name] // sic: case-sensitive, so mixed-case names are unreachable, as on Ensembl
 			if a == nil {
 				return usagef("Attribute %s NOT FOUND", qa.Name)
 			}
@@ -340,6 +350,20 @@ func (s *Server) Run(w io.Writer, queryXML string) error {
 		}
 	}
 	distinct := q.Unique == "1"
+	if q.LimitSize == "" { // BioMart skips validation for limited (preview) queries
+		if len(header) == 0 && seq == nil && q.Count != "1" {
+			return usagef("No attributes selected, please select at least one")
+		}
+		for i, ds := range dss {
+			names := make([]string, len(attrs[i]))
+			for j, a := range attrs[i] {
+				names[j] = a.Name
+			}
+			if err := ds.validate(names); err != nil {
+				return err
+			}
+		}
+	}
 
 	if q.Count == "1" {
 		if len(dss) > 1 {
@@ -377,6 +401,11 @@ func (s *Server) Run(w io.Writer, queryXML string) error {
 		}
 		if len(p.sel) == 0 {
 			return usagef("Query has no attributes")
+		}
+		if n, _ := strconv.Atoi(q.LimitSize); n > 0 && !distinct {
+			{
+				p.orderBy = []string{"main." + ident(p.ds.Keys[0])} // first rows in table order, as MySQL gives them
+			}
 		}
 		stmt = p.sql(distinct)
 	} else {

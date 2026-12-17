@@ -206,7 +206,9 @@ func extent(e *loc, l *loc) *loc {
 }
 
 // build turns the coordinate rows of one pkey group into a group to fetch.
-func (r *seqRun) build(rows [][]sql.NullString) (*group, error) {
+// final marks the last group of the query: BioMart handles it on a separate
+// code path with its own quirks, reproduced here.
+func (r *seqRun) build(rows [][]sql.NullString, final bool) (*group, error) {
 	g := &group{}
 	const unavailable = "Sequence unavailable"
 	switch {
@@ -282,6 +284,9 @@ func (r *seqRun) build(rows [][]sql.NullString) (*group, error) {
 				f.start, f.end = e.end+1, e.end+r.up
 			} else {
 				f.start, f.end = e.start-r.up, e.start-1
+				if final { // sic: BioMart's last-group path takes one base fewer
+					f.start++
+				}
 				if f.start < 1 {
 					f.start = 1
 				}
@@ -567,6 +572,40 @@ func (d *dna) assemble(g *group) string {
 	return seq
 }
 
+// mergeRows is BioMart's attribute merge for sequences: one output row per
+// group, each column holding its distinct values joined by ";". Empty and "0"
+// values are skipped (Perl falsiness) and trailing empty columns are dropped.
+func mergeRows(rows [][]sql.NullString, skip, n int) []string {
+	if n == 0 {
+		return nil
+	}
+	out := make([]string, n)
+	seen := make([]map[string]bool, n)
+	last := -1
+	for _, row := range rows {
+		for i := 0; i < n; i++ {
+			v := row[skip+i].String
+			if v == "" || v == "0" {
+				continue
+			}
+			if seen[i] == nil {
+				seen[i] = map[string]bool{}
+				out[i] = v
+			} else if !seen[i][v] {
+				out[i] += ";" + v
+			}
+			seen[i][v] = true
+			if i > last {
+				last = i
+			}
+		}
+	}
+	if last < 0 {
+		return []string{""}
+	}
+	return out[:last+1]
+}
+
 // runSeq answers a query that asks for a sequence type plus other attributes.
 // The sequence is always the first output column.
 func (s *Server) runSeq(out *bufio.Writer, p *part, sd *Dataset, seqAttr *Attr, others []*Attr, flanks map[string]int, distinct bool) error {
@@ -602,12 +641,17 @@ func (s *Server) runSeq(out *bufio.Writer, p *part, sd *Dataset, seqAttr *Attr, 
 		}
 		p.sel = append(p.sel, c)
 	}
-	// Group rows by pkey; rank order matters to the CDS/UTR walk.
-	p.orderBy = []string{p.sel[run.idx["pkey"]]}
+	// Group rows by pkey; rank order matters to the CDS/UTR walk. upper()
+	// approximates the marts' case-insensitive collation, which decides
+	// which group comes last.
+	p.orderBy = []string{"upper(" + p.sel[run.idx["pkey"]] + ")"}
 	for _, n := range exp.OrderBy {
 		c, err := resolve(n)
 		if err != nil {
 			return err
+		}
+		if a := p.ds.Attrs[strings.ToLower(n)]; !strings.Contains(p.mysqlType(a), "int") {
+			c = "upper(" + c + ")"
 		}
 		p.orderBy = append(p.orderBy, c)
 	}
@@ -647,25 +691,15 @@ func (s *Server) runSeq(out *bufio.Writer, p *part, sd *Dataset, seqAttr *Attr, 
 		batch, chunks, d.cache = nil, 0, map[string]string{}
 		return out.Flush()
 	}
-	emit := func(cur [][]sql.NullString) error {
+	emit := func(cur [][]sql.NullString, final bool) error {
 		if len(cur) == 0 {
 			return nil
 		}
-		g, err := run.build(cur)
+		g, err := run.build(cur, final)
 		if err != nil {
 			return err
 		}
-		dup := map[string]bool{}
-		for _, row := range cur {
-			o := make([]string, len(others))
-			for i := range others {
-				o[i] = row[nLink+i].String
-			}
-			if k := strings.Join(o, "\t"); !dup[k] {
-				dup[k] = true
-				g.rows = append(g.rows, o)
-			}
-		}
+		g.rows = [][]string{mergeRows(cur, nLink, len(others))}
 		batch = append(batch, g)
 		for _, l := range g.segs {
 			chunks += int((l.end-l.start)/int64(sd.ChunkSize)) + 1
@@ -694,7 +728,7 @@ func (s *Server) runSeq(out *bufio.Writer, p *part, sd *Dataset, seqAttr *Attr, 
 			pkey = "DUMMY"
 		}
 		if len(cur) > 0 && pkey != last {
-			if err := emit(cur); err != nil {
+			if err := emit(cur, false); err != nil {
 				return err
 			}
 			cur = nil
@@ -704,7 +738,7 @@ func (s *Server) runSeq(out *bufio.Writer, p *part, sd *Dataset, seqAttr *Attr, 
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	if err := emit(cur); err != nil {
+	if err := emit(cur, true); err != nil {
 		return err
 	}
 	return flush()

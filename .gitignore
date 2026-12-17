@@ -1,3 +1,4 @@
 biomart
 bmload
 *.log
+conformance/failures.json
