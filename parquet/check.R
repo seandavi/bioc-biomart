@@ -16,14 +16,18 @@ mart <- useMart("ensembl", paste0(species, "_gene_ensembl"), host = host)
 known <- "real-a1b738" # the archive drops a blank row from this single-column result
 # Large answers are kept as a digest; see digest() in conformance/run.py.
 digest <- function(x) {
+  split <- function(s, by) strsplit(paste0(s, by), by, fixed = TRUE) # keeps a trailing empty field
   l <- strsplit(x, "\n", fixed = TRUE)[[1]]
   m <- grepl(";", l, fixed = TRUE)
-  cells <- function(s) paste(vapply(strsplit(strsplit(s, "\t", fixed = TRUE)[[1]], ";", fixed = TRUE), function(v) paste(sort(v, method = "radix"), collapse = ";"), ""), collapse = "\t")
+  cells <- function(s) paste(vapply(split(split(s, "\t")[[1]], ";"), function(v) paste(sort(v, method = "radix"), collapse = ";"), ""), collapse = "\t")
   l[m] <- vapply(l[m], cells, "")
   unname(tools::sha256sum(bytes = charToRaw(paste(c("", sort(l, method = "radix")), collapse = "\n"))))
 }
 if ("grch37" %in% groups && length(groups) > 1) stop("run the grch37 group on its own")
-bad <- compared <- 0
+bad <- 0
+# Cases the archive never answered, and what a query outside the tables looks like.
+gaps <- readLines(file.path(here, "../conformance/unrecorded.txt"))
+elsewhere <- 'name ?= ?"(peptide|cdna|coding|[35]utr|gene_exon|gene_exon_intron|transcript_exon_intron|\\w*flank)"|limitSize'
 for (g in groups) {
   n <- c(pass = 0, both_error = 0, error_text = 0, known = 0, FAIL = 0, skipped = 0, unrecorded = 0); secs <- c()
   for (l in readLines(file.path(here, "../conformance/cases", paste0(g, ".jsonl")))) {
@@ -39,10 +43,14 @@ for (g in groups) {
       if (r == "FAIL") { bad <- bad + 1; cat("FAIL", case$id, "digest\n") }
       next
     }
-    if (!file.exists(f)) { n["unrecorded"] <- n["unrecorded"] + 1; next }
+    if (!file.exists(f)) {
+      n["unrecorded"] <- n["unrecorded"] + 1
+      if (!paste0(g, "/", case$id) %in% gaps) { bad <- bad + 1; cat("FAIL", case$id, "has no recorded answer\n") }
+      next
+    }
     con <- gzfile(f, "rb"); want <- readChar(con, 5e7, useBytes = TRUE); close(con)
     t <- system.time(got <- tryCatch(biomaRt:::.queryParquet(mart, case$xml), error = conditionMessage))[3]
-    if (grepl("not supported by the Parquet|Attribute \\S+ needs another|Filter \\S+ needs dataset", got)) { n["skipped"] <- n["skipped"] + 1; next }
+    if (grepl("not supported by the Parquet|Attribute \\S+ needs another|Filter \\S+ needs dataset", got) && grepl(elsewhere, case$xml)) { n["skipped"] <- n["skipped"] + 1; next }
     r <- if (startsWith(got, "Query ERROR") && grepl(got, want, fixed = TRUE, useBytes = TRUE)) "both_error" else
       # the GRCh37 server's error depends on which of its workers answers
       if (startsWith(got, "Query ERROR") && startsWith(want, "Query ERROR")) "error_text" else
@@ -50,8 +58,7 @@ for (g in groups) {
     n[r] <- n[r] + 1; secs <- c(secs, t)
     if (r == "FAIL" && (bad <- bad + 1) <= 25) cat("FAIL", case$id, substr(case$note, 1, 110), "\n  want:", length(norm(want)), substr(want, 1, 160), "\n  got: ", length(norm(got)), substr(got, 1, 160), "\n")
   }
-  compared <- compared + n[["pass"]] + n[["FAIL"]]
+  if (n[["pass"]] == 0) stop(g, ": nothing matched; check EXPECTED_DIR and SPECIES")
   cat(g, paste(names(n), n, sep = "=", collapse = " "), sprintf("| median %.3fs max %.2fs\n", stats::median(secs), max(secs)))
 }
-if (compared == 0) stop("nothing was compared: check EXPECTED_DIR and SPECIES")
 quit(status = bad > 0)
