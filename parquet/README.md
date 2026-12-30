@@ -29,19 +29,19 @@ hf upload Bioconductor/ensembl-116 OUT/ensembl-116 . --repo-type dataset
 hf repo tag create Bioconductor/ensembl-116 v1 --repo-type dataset
 ```
 
-Then put the commit and the checksum of `index.json` in `.parquetReleases` in `biomaRt`. Published
+Upload a changed build under a new tag. Then put the commit and the checksum of `index.json` in `.parquetReleases` in `biomaRt`. Published
 builds don't change: `biomaRt` versions already released depend on their commits.
 
 ## Results (2026-12-29, onclappc02)
 
-**Correctness, Ensembl 116, all seven species:** 4,083 recorded answers match, ignoring row order, and 19
+**Correctness, Ensembl 116, all seven species:** 4,099 recorded answers match, ignoring row order, and 19
 are errors in both. One doesn't: `real-a1b738` has an extra blank row here, which the archive drops from a
-single-column result. 18 queries that need sequences or a second dataset were skipped, and 23 have no
+single-column result. 18 queries that need sequences or a second dataset were skipped, and 7 have no
 recorded answer.
 
-**Correctness, GRCh37 (release 111):** compared with a random sample of queries sent to
-`grch37.ensembl.org`; see `conformance/cases/grch37.jsonl`. No differences in the 28 recorded so far, apart
-from `real-a1b738`.
+**Correctness, GRCh37 (release 111):** a random sample of 105 queries, 96 of them answered by
+`grch37.ensembl.org`. 56 match, 39 are errors in both (14 worded differently), and `real-a1b738` differs as
+above. That is a much smaller test than the one for 116.
 
 **Speed:** 131 mined package queries for human, through `biomaRt`, downloading from Hugging Face:
 
