@@ -25,7 +25,7 @@ Not included: sequences, the variation tables (the GRCh37 ones alone are 565 GB 
 Needs R 4.5 or later. Works on Linux, macOS and Windows.
 
 ```r
-install.packages("BiocManager")
+install.packages(c("BiocManager", "remotes"))
 BiocManager::install("seandavi/biomaRt@parquet-backend")
 ```
 

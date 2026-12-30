@@ -29,7 +29,14 @@ cat("offline from cache: ok\n")
 Sys.setenv(BIOMART_CACHE = file.path(tempdir(), "shared"))
 cl <- parallel::makePSOCKcluster(4)
 codes <- parallel::parSapply(cl, 1:4, function(i, r, s) system2(r, c(shQuote(s), "child")), rscript, self)
+# Many sessions create a new cache at the same instant.
+raced <- replicate(20, parallel::clusterCall(cl, function(dir, at) {
+  Sys.setenv(BIOMART_CACHE = dir)
+  while (Sys.time() < at) NULL
+  tryCatch({ biomaRt:::.openTableCache(); "ok" }, error = conditionMessage)
+}, tempfile("race"), Sys.time() + 0.05))
 parallel::stopCluster(cl)
+stopifnot(unlist(raced) == "ok")
 stopifnot(codes == 0, length(list.files(paste0(Sys.getenv("BIOMART_CACHE"), "-tables"), "^part-")) == 0)
 cat("parallel sessions: ok\n")
 
