@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Convert Ensembl mart MySQL dumps to Parquet with the duckdb CLI.
+
+    convert.py DUMPDIR OUTDIR TABLE_PREFIX
+
+Writes OUTDIR/<table>.parquet and OUTDIR/types.tsv (table, column, MySQL type;
+"_bin" marks case-sensitive columns).
+Integers become BIGINT; floats and decimals keep the text MySQL dumped, so
+output matches the archive byte for byte.
+"""
+import gzip
+import re
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+INTS = {"tinyint", "smallint", "mediumint", "int", "bigint"}
+
+
+def schema(path: Path) -> dict[str, list[tuple[str, str]]]:
+    out: dict[str, list[tuple[str, str]]] = {}
+    for m in re.finditer(r"CREATE TABLE `(\w+)` \((.*?)\n\)", gzip.open(path, "rt").read(), re.S):
+        out[m[1]] = [(c, t + ("_bin" if "_bin " in rest else "")) for c, t, rest in re.findall(r"^\s+`([^`]+)` (\w+)(.*)", m[2], re.M)]
+    return out
+
+
+def sql(src: Path, dst: Path, cols: list[tuple[str, str]]) -> str:
+    spec = ",".join(f"'{c}':'VARCHAR'" for c, _ in cols)
+    # ponytail: assumes no escaped tabs or newlines inside values. The strict
+    # CSV column count fails the load if a dump has them; port bmload's parser then.
+    sel = ",".join(
+        f'"{c}"::BIGINT AS "{c}"' if t in INTS else f"regexp_replace(\"{c}\", '\\\\(.)', '\\1', 'g') AS \"{c}\""
+        for c, t in cols
+    )
+    keys = [c for c, _ in cols if c.endswith("_key")]
+    order = f' ORDER BY "{keys[0]}"' if keys else ""  # sorted on the join key, so row groups prune
+    return (
+        f"COPY (SELECT {sel} FROM read_csv('{src}', delim='\\t', header=false, quote='', escape='', "
+        f"nullstr='\\N', auto_detect=false, columns={{{spec}}}){order}) TO '{dst}' (FORMAT parquet, COMPRESSION zstd)"
+    )
+
+
+def main(dumps: Path, out: Path, prefix: str) -> None:
+    tables = {t: c for t, c in schema(next(dumps.glob("*.sql.gz"))).items() if t.startswith(prefix) and (dumps / f"{t}.txt.gz").exists()}
+    out.mkdir(parents=True, exist_ok=True)
+
+    def one(t: str) -> None:
+        q = "SET threads=4; " + sql(dumps / f"{t}.txt.gz", out / f"{t}.parquet", tables[t])
+        r = subprocess.run(["duckdb", "-init", "/dev/null", "-bail", "-c", q], capture_output=True, text=True)
+        if r.returncode:
+            (out / f"{t}.parquet").unlink(missing_ok=True)
+            raise RuntimeError(f"{t}: {r.stderr}")
+
+    with ThreadPoolExecutor(8) as ex:
+        list(ex.map(one, tables))
+    with (out / "types.tsv").open("w") as f:
+        f.writelines(f"{t}\t{c}\t{ty}\n" for t, cs in tables.items() for c, ty in cs)
+    print(len(tables), "tables")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3])
