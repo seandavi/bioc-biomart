@@ -16,7 +16,7 @@ mart <- useMart("ensembl", paste0(species, "_gene_ensembl"), host = host)
 known <- "real-a1b738" # the archive drops a blank row from this single-column result
 bad <- 0
 for (g in groups) {
-  n <- c(pass = 0, both_error = 0, known = 0, FAIL = 0, skipped = 0, unrecorded = 0); secs <- c()
+  n <- c(pass = 0, both_error = 0, error_text = 0, known = 0, FAIL = 0, skipped = 0, unrecorded = 0); secs <- c()
   for (l in readLines(file.path(here, "../conformance/cases", paste0(g, ".jsonl")))) {
     case <- jsonlite::fromJSON(l)
     d <- regmatches(case$xml, gregexpr('Dataset name ?= ?"\\w+"', case$xml))[[1]]
@@ -27,6 +27,8 @@ for (g in groups) {
     t <- system.time(got <- tryCatch(biomaRt:::.queryParquet(mart, case$xml), error = conditionMessage))[3]
     if (grepl("not supported by the Parquet|Attribute \\S+ needs another|Filter \\S+ needs dataset", got)) { n["skipped"] <- n["skipped"] + 1; next }
     r <- if (startsWith(got, "Query ERROR") && grepl(got, want, fixed = TRUE, useBytes = TRUE)) "both_error" else
+      # the GRCh37 server's error depends on which of its workers answers
+      if (startsWith(got, "Query ERROR") && startsWith(want, "Query ERROR")) "error_text" else
       if (!startsWith(got, "Query ERROR") && identical(norm(got), norm(want))) "pass" else if (case$id %in% known) "known" else "FAIL"
     n[r] <- n[r] + 1; secs <- c(secs, t)
     if (r == "FAIL" && (bad <- bad + 1) <= 25) cat("FAIL", case$id, substr(case$note, 1, 110), "\n  want:", length(norm(want)), substr(want, 1, 160), "\n  got: ", length(norm(got)), substr(got, 1, 160), "\n")

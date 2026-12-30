@@ -25,7 +25,7 @@ INTS = {"tinyint", "smallint", "mediumint", "int", "bigint"}
 def schema(path: Path) -> dict[str, list[tuple[str, str]]]:
     out: dict[str, list[tuple[str, str]]] = {}
     for m in re.finditer(r"CREATE TABLE `(\w+)` \((.*?)\n\)", gzip.open(path, "rt").read(), re.S):
-        out[m[1]] = [(c, t + ("_bin" if "_bin " in rest else "")) for c, t, rest in re.findall(r"^\s+`([^`]+)` (\w+)(.*)", m[2], re.M)]
+        out[m[1]] = [(c, t + ("_bin" if re.search(r"_bin\b", rest) else "")) for c, t, rest in re.findall(r"^\s+`([^`]+)` (\w+)(.*)", m[2], re.M)]
     return out
 
 
