@@ -10,6 +10,7 @@ output matches the archive byte for byte.
 """
 import gzip
 import re
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -31,8 +32,8 @@ def schema(path: Path) -> dict[str, list[tuple[str, str]]]:
 
 def sql(src: Path, dst: Path, cols: list[tuple[str, str]]) -> str:
     spec = ",".join(f"'{c}':'VARCHAR'" for c, _ in cols)
-    # ponytail: assumes no escaped tabs or newlines inside values. The strict
-    # CSV column count fails the load if a dump has them; port bmload's parser then.
+    # ponytail: the only escapes handled are \N and \\. main() stops on any
+    # other; port bmload's parser if a dump has them.
     sel = ",".join(
         f'"{c}"::BIGINT AS "{c}"' if t in INTS else f"regexp_replace(\"{c}\", '\\\\(.)', '\\1', 'g') AS \"{c}\""
         for c, t in cols
@@ -46,8 +47,13 @@ def sql(src: Path, dst: Path, cols: list[tuple[str, str]]) -> str:
 
 
 def main(dumps: Path, out: Path, prefix: str) -> None:
-    tables = {t: c for t, c in schema(next(dumps.glob("*.sql.gz"))).items() if t.startswith(prefix) and (dumps / f"{t}.txt.gz").exists()}
-    out.mkdir(parents=True, exist_ok=True)
+    tables = {t: c for t, c in schema(next(dumps.glob("*.sql.gz"))).items() if t.startswith(prefix) and "_transcript_variation" not in t}
+    absent = [t for t in tables if not (dumps / f"{t}.txt.gz").exists()]
+    if absent or not tables:
+        sys.exit(f"{prefix}: {len(absent)} of {len(tables)} tables have no dump, e.g. {absent[:3]}")
+    if out.exists():
+        shutil.rmtree(out)  # no leftovers from an earlier run
+    out.mkdir(parents=True)
 
     def one(t: str) -> None:
         q = "SET threads=4; " + sql(dumps / f"{t}.txt.gz", out / f"{t}.parquet", tables[t])
@@ -55,6 +61,16 @@ def main(dumps: Path, out: Path, prefix: str) -> None:
         if r.returncode:
             (out / f"{t}.parquet").unlink(missing_ok=True)
             raise RuntimeError(f"{t}: {r.stderr}")
+        escapes, lines = set(), 0
+        with gzip.open(dumps / f"{t}.txt.gz") as f:
+            for line in f:
+                lines += 1
+                if b"\\" in line:
+                    escapes |= set(re.findall(rb"\\(.)", line, re.S))
+        rows = int(subprocess.run(["duckdb", "-init", "/dev/null", "-noheader", "-csv", "-c", f"SELECT count(*) FROM '{out / t}.parquet'"], capture_output=True, text=True, check=True).stdout)
+        # Ensembl's GRCh37 113 dump has 70 empty tables
+        if rows != lines or rows == 0 or escapes - {b"N", b"\\"}:
+            raise RuntimeError(f"{t}: {rows} rows from {lines} lines, escapes {escapes}")
 
     with ThreadPoolExecutor(8) as ex:
         list(ex.map(one, tables))

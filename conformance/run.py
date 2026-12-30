@@ -7,11 +7,12 @@
 A case passes when the response matches byte for byte, or ("order") when it
 matches after sorting lines: BioMart does not define row order.
 """
-import gzip, hashlib, json, os, re, sys, time, urllib.parse, urllib.request
+import gzip, hashlib, json, re, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REFERENCE = os.environ.get("REFERENCE", "https://jun2026.archive.ensembl.org")
+REFERENCE = "https://jun2026.archive.ensembl.org"
+REFERENCES = {"grch37": "https://grch37.ensembl.org"}  # other groups use REFERENCE
 
 
 # Queries that link two datasets (sequences, getLDS). The archive answers these
@@ -32,7 +33,7 @@ def cases(groups):
         if groups and not any(f.stem.startswith(g) for g in groups):
             continue
         if not groups and f.stem == "grch37":
-            continue  # recorded from grch37.ensembl.org: REFERENCE=https://grch37.ensembl.org
+            continue  # another assembly: only when asked for
         for line in f.read_text().splitlines():
             c = json.loads(line)
             yield f.stem, c, HERE / "expected" / f.stem / (c["id"] + ".txt.gz")
@@ -60,7 +61,7 @@ def record(groups):
         path.parent.mkdir(parents=True, exist_ok=True)
         for attempt in range(8):
             try:
-                body = post(REFERENCE, c["xml"], timeout=300)
+                body = post(REFERENCES.get(group, REFERENCE), c["xml"], timeout=300)
                 if LINKED.search(c["xml"]) and attempt < 7 and (b"_flank NOT FOUND" in body[:200] or body.count(b"\n") <= 1):
                     time.sleep(3)  # ask again until a worker answers with rows
                     continue

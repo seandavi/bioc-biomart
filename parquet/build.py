@@ -45,6 +45,13 @@ def main(parquet: Path, meta: Path, readme: Path, out: Path) -> None:
             shutil.copy(f, out / "meta")
     for d in sorted(p for p in parquet.iterdir() if p.is_dir()):
         ds = f"{d.name}_gene_ensembl"
+        typed = {line.split("\t")[0] for line in (d / "types.tsv").read_text().splitlines()}
+        differ = typed ^ {f.name.removesuffix(".parquet") for f in d.glob("*.parquet")}
+        if differ or not typed:
+            sys.exit(f"{ds}: types.tsv and the Parquet files differ: {sorted(differ)[:5]}")
+        for t in ("attributes", "filters", "configuration"):
+            if not list(meta.glob(f"{t}.{ds}.*.gz")):
+                sys.exit(f"{ds}: no {t} in {meta}")
         bad = missing(meta / f"configuration.{ds}.xml.gz", d / "types.tsv")
         if bad:
             sys.exit(f"{ds}: {len(bad)} attributes have no column, e.g. {sorted(bad)[:5]}")
