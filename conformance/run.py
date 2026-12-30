@@ -7,11 +7,11 @@
 A case passes when the response matches byte for byte, or ("order") when it
 matches after sorting lines: BioMart does not define row order.
 """
-import gzip, hashlib, json, re, sys, time, urllib.parse, urllib.request
+import gzip, hashlib, json, os, re, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REFERENCE = "https://jun2026.archive.ensembl.org"
+REFERENCE = os.environ.get("REFERENCE", "https://jun2026.archive.ensembl.org")
 
 
 # Queries that link two datasets (sequences, getLDS). The archive answers these
@@ -31,6 +31,8 @@ def cases(groups):
     for f in sorted((HERE / "cases").glob("*.jsonl")):
         if groups and not any(f.stem.startswith(g) for g in groups):
             continue
+        if not groups and f.stem == "grch37":
+            continue  # recorded from grch37.ensembl.org: REFERENCE=https://grch37.ensembl.org
         for line in f.read_text().splitlines():
             c = json.loads(line)
             yield f.stem, c, HERE / "expected" / f.stem / (c["id"] + ".txt.gz")

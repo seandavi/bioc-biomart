@@ -1,35 +1,54 @@
-# Prototype: a Parquet backend for biomaRt
+# Parquet files for biomaRt
 
-`biomaRt` reaches BioMart through two internal functions, `bmRequest()` and `.submitQueryXML()`. This
-prototype answers both from static files: mart tables as Parquet, queried with DuckDB in the R session.
+Builds the Ensembl gene mart tables that `biomaRt` can query without a BioMart server, and checks its
+answers against Ensembl's. The query code is in `biomaRt` itself (`R/parquet_files.R`,
+`R/parquet_query.R`).
+
+| Hugging Face dataset | Contents |
+|---|---|
+| [Bioconductor/ensembl-116](https://huggingface.co/datasets/Bioconductor/ensembl-116) | Human, mouse, rat, zebrafish, fly, worm and yeast |
+| [Bioconductor/ensembl-grch37-111](https://huggingface.co/datasets/Bioconductor/ensembl-grch37-111) | Human on GRCh37 |
 
 | File | What it does |
 |---|---|
 | `convert.py` | Mart MySQL dumps to Parquet (needs the `duckdb` CLI) |
-| `backend.R` | Query XML to SQL to TSV; a port of `mart/config.go` and `mart/query.go` |
-| `check.R` | Compares answers with the Ensembl archive's recorded ones |
-| `bench.R` | Times the mined package queries over HTTPS, cold and warm |
-| `demo.R` | Runs the unmodified `biomaRt` API on this backend, against the live archive |
+| `build.py` | Assembles a release: tables, metadata, dataset card and `index.json` |
+| `cards/` | The dataset cards |
+| `check.R` | Compares `biomaRt`'s answers with the recorded ones |
+| `bench.R` | Times the mined package queries against Hugging Face, with an empty cache and a full one |
 
-Covers `getBM()` on the human gene mart, release 116. Not covered: sequences, `getLDS()`, `limitSize`,
-other species, releases and marts.
+Not included: sequences, the variation tables (the GRCh37 ones alone are 565 GB as text) and the other marts.
 
-## Results (2026-12-29, onclappc02, files in a private R2 bucket)
+## Making a release
 
-**Correctness:** 1,291 of 1,292 recorded answers match, ignoring row order (14 of them are matching errors).
-The other one, `real-a1b738`, has one extra blank row here: the archive drops it from a single-column
-result. The Go server does the same as this backend.
+```sh
+python3 parquet/convert.py DUMPS PARQUET/hsapiens hsapiens_gene_ensembl   # once per species
+python3 parquet/build.py PARQUET meta/116 parquet/cards/ensembl-116.md OUT/ensembl-116
+Rscript parquet/check.R OUT conformance/expected hsapiens                 # once per species
+hf upload Bioconductor/ensembl-116 OUT/ensembl-116 . --repo-type dataset
+hf repo tag create Bioconductor/ensembl-116 v1 --repo-type dataset
+```
 
-**Speed:** the 131 mined package queries this backend supports, each on a new DuckDB instance:
+Then put the commit and the checksum of `index.json` in `.parquetReleases` in `biomaRt`. Published
+builds don't change: `biomaRt` versions already released depend on their commits.
 
-| | median | 90% | 95% | max |
-|---|---|---|---|---|
-| Remote read, cold | 0.76 s | 1.5 s | 2.5 s | 28 s (5.2M rows) |
-| Remote read, warm | 0.32 s | 0.65 s | 0.89 s | 19 s |
-| Whole-table download plus first query | 0.30 s | 0.91 s | 1.1 s | 20 s |
-| Query on downloaded tables | 0.03 s | 0.18 s | 0.55 s | 14 s |
-| Download size | 5.7 MB | 113 MB | 113 MB | 120 MB |
+## Results (2026-12-29, onclappc02)
 
-This machine has a very fast connection. The download rows will be much slower on a home network;
-remote reads transfer less but make a median of 13 requests per query. Loading the `httpfs` extension
-is not included in the timings.
+**Correctness, Ensembl 116, all seven species:** 4,083 recorded answers match, ignoring row order, and 19
+are errors in both. One doesn't: `real-a1b738` has an extra blank row here, which the archive drops from a
+single-column result. 18 queries that need sequences or a second dataset were skipped, and 23 have no
+recorded answer.
+
+**Correctness, GRCh37 (release 111):** compared with a random sample of queries sent to
+`grch37.ensembl.org`; see `conformance/cases/grch37.jsonl`. No differences in the 28 recorded so far, apart
+from `real-a1b738`.
+
+**Speed:** 131 mined package queries for human, through `biomaRt`, downloading from Hugging Face:
+
+| | median | 90% | max |
+|---|---|---|---|
+| First query, empty cache | 0.95 s | 3.5 s | 61 s (5.2M rows) |
+| Same query again | 0.07 s | 0.23 s | 20 s |
+| Download | 5.7 MB | 61 MB | 120 MB |
+
+This machine has a very fast connection; downloads will take much longer on a home network.

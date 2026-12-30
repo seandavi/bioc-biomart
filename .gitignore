@@ -2,3 +2,4 @@ biomart
 bmload
 *.log
 conformance/failures.json
+parquet/__pycache__/

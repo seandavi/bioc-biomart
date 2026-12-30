@@ -4,7 +4,7 @@
     convert.py DUMPDIR OUTDIR TABLE_PREFIX
 
 Writes OUTDIR/<table>.parquet and OUTDIR/types.tsv (table, column, MySQL type;
-"_bin" marks case-sensitive columns).
+"_bin" marks case-sensitive columns). Exon tables also get <table>.slim.parquet.
 Integers become BIGINT; floats and decimals keep the text MySQL dumped, so
 output matches the archive byte for byte.
 """
@@ -14,6 +14,10 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+# Exon tables are by far the largest. "<table>.slim.parquet" repeats the columns most
+# exon queries use, so those queries skip a download almost three times the size.
+SLIM = re.compile(r"(transcript_id_\d+_key|stable_id_\d+|seq_region_(start|end)_\d+|rank_\d+|is_constitutive_\d+|(end_)?phase_\d+)$")
 
 INTS = {"tinyint", "smallint", "mediumint", "int", "bigint"}
 
@@ -54,6 +58,11 @@ def main(dumps: Path, out: Path, prefix: str) -> None:
 
     with ThreadPoolExecutor(8) as ex:
         list(ex.map(one, tables))
+    for t in [t for t in tables if t.endswith("__exon_transcript__dm")]:
+        tables[f"{t}.slim"] = [c for c in tables[t] if SLIM.match(c[0])]
+        cols = ",".join(f'"{c}"' for c, _ in tables[f"{t}.slim"])
+        q = f"COPY (SELECT {cols} FROM '{out / t}.parquet') TO '{out / t}.slim.parquet' (FORMAT parquet, COMPRESSION zstd)"
+        subprocess.run(["duckdb", "-init", "/dev/null", "-bail", "-c", q], check=True, capture_output=True)
     with (out / "types.tsv").open("w") as f:
         f.writelines(f"{t}\t{c}\t{ty}\n" for t, cs in tables.items() for c, ty in cs)
     print(len(tables), "tables")
