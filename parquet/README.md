@@ -29,6 +29,10 @@ install.packages("BiocManager")
 BiocManager::install("seandavi/biomaRt@parquet-backend")
 ```
 
+On Linux, CRAN has no prebuilt packages, and compiling `duckdb` can take most of an hour. Posit's package
+manager has prebuilt ones: set it as your repository first, with the line for your distribution from
+<https://packagemanager.posit.co/client/#/repos/cran/setup>.
+
 Restart R, then run your usual code:
 
 ```r
