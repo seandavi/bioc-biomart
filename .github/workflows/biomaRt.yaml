@@ -30,6 +30,22 @@ jobs:
           print(packageVersion("biomaRt")); print(packageVersion("duckdb"))
       - run: Rscript parquet/install_test.R
         timeout-minutes: 20
+  devel:
+    name: install (Bioconductor devel)
+    runs-on: ubuntu-latest
+    container: bioconductor/bioconductor_docker:devel
+    env:
+      GITHUB_PAT: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install from GitHub
+        shell: Rscript {0}
+        run: |
+          print(R.version.string); print(BiocManager::version())
+          BiocManager::install("seandavi/biomaRt@parquet-backend", ask = FALSE, update = FALSE)
+          print(packageVersion("biomaRt")); print(packageVersion("duckdb"))
+      - run: Rscript parquet/install_test.R
+        timeout-minutes: 20
   check:
     name: R CMD check (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
