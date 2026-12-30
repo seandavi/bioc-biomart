@@ -15,9 +15,44 @@ answers against Ensembl's. The query code is in `biomaRt` itself (`R/parquet_fil
 | `build.py` | Assembles a release: tables, metadata, dataset card and `index.json` |
 | `cards/` | The dataset cards |
 | `check.R` | Compares `biomaRt`'s answers with the recorded ones |
+| `install_test.R` | Tests an installed `biomaRt` against the published files; CI runs it on Linux, macOS and Windows |
 | `bench.R` | Times the mined package queries against Hugging Face, with an empty cache and a full one |
 
 Not included: sequences, the variation tables (the GRCh37 ones alone are 565 GB as text) and the other marts.
+
+## Try it
+
+Needs R 4.5 or later. Works on Linux, macOS and Windows.
+
+```r
+install.packages(c("BiocManager", "remotes"))
+BiocManager::install("seandavi/biomaRt@parquet-backend")
+```
+
+On Linux, CRAN has no prebuilt packages, and compiling `duckdb` can take most of an hour. Posit's package
+manager has prebuilt ones: set it as your repository first, with the line for your distribution from
+<https://packagemanager.posit.co/client/#/repos/cran/setup>.
+
+Restart R, then run your usual code:
+
+```r
+library(biomaRt)
+options(biomaRt.backend = "parquet")  # never contact Ensembl's server; error instead
+
+mart <- useEnsembl("genes", dataset = "hsapiens_gene_ensembl")
+mart                                  # says "Answered from Parquet files"
+getBM(c("ensembl_gene_id", "hgnc_symbol"), "hgnc_symbol", c("TP53", "BRCA1"), mart)
+```
+
+Without the option, `biomaRt` still asks Ensembl's server for what the files don't cover. The first use of
+a table downloads it: most are small, and the largest human one is 87 MB. `?"parquet-backend"` has the
+details, `biomartCacheInfo()` shows where the files are, and `biomartCacheClear(tables = TRUE)` deletes
+them. `install_test.R` checks an installation.
+
+To go back to the released version: `BiocManager::install("biomaRt", force = TRUE)`.
+
+Please report problems in [this repository's issues](https://github.com/seandavi/bioc-biomart/issues),
+with the query, the output of `sessionInfo()` and what you expected.
 
 ## Making a release
 

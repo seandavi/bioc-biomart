@@ -35,6 +35,13 @@ def missing(config: Path, types: Path) -> set[str]:
 
 
 def main(parquet: Path, meta: Path, readme: Path, out: Path) -> None:
+    want = {f.name.split(".")[1].removesuffix("_gene_ensembl") for f in meta.glob("configuration.*_gene_ensembl.xml.gz")}
+    have = {d.name for d in parquet.iterdir() if d.is_dir()}
+    if want != have:
+        sys.exit(f"{meta} and {parquet} cover different species: {sorted(want ^ have)}")
+    for f in ("registry.xml.gz", "datasets.ENSEMBL_MART_ENSEMBL.txt.gz"):
+        if not (meta / f).exists():
+            sys.exit(f"no {f} in {meta}")
     if out.exists():
         shutil.rmtree(out)
     (out / "meta").mkdir(parents=True)

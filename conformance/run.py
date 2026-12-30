@@ -133,6 +133,8 @@ def check(base, groups):
             tot[k] += t[k]
     print(f"{'TOTAL':28s} pass={tot['pass']:4d} order={tot['order']:4d} unverified={tot['unverified']:3d} deviation={tot['deviation']:2d} FAIL={tot['FAIL']:4d}")
     (HERE / "failures.json").write_text(json.dumps(fails, indent=1))
+    if not tally:
+        sys.exit("nothing was compared: check the group names and expected/")
     return 1 if tot["FAIL"] else 0
 
 
