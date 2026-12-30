@@ -35,6 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     container: bioconductor/bioconductor_docker:devel
     env:
+      MAKEFLAGS: -j4 # duckdb is compiled here
       GITHUB_PAT: ${{ github.token }}
     steps:
       - uses: actions/checkout@v6
