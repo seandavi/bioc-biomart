@@ -43,6 +43,8 @@ jobs:
     env:
       GITHUB_PAT: ${{ github.token }}
     steps:
+      # biomaRt's recorded server responses must keep their line endings on Windows
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@v6
         with: {repository: seandavi/biomaRt, ref: parquet-backend}
       - uses: r-lib/actions/setup-pandoc@v2
