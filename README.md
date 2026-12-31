@@ -1,5 +1,9 @@
 # bioc-biomart
 
+vjcitn fork, branch extend.  Explore enhancement of real.jsonl guided by Opus 5
+
+---
+
 A bridge that keeps the `biomaRt` R package useful while Ensembl prepares the service that will
 replace BioMart. Ensembl 116 (June 2026) was the last release with marts; this service answers
 BioMart queries from a copy of that release, so existing `biomaRt` code keeps working by changing
