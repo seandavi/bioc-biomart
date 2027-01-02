@@ -7,7 +7,7 @@ answers against Ensembl's. The query code is in `biomaRt` itself (`R/parquet_fil
 | Hugging Face dataset | Contents |
 |---|---|
 | [Bioconductor/ensembl-116](https://huggingface.co/datasets/Bioconductor/ensembl-116) | Human, mouse, rat, zebrafish, fly, worm and yeast |
-| [Bioconductor/ensembl-grch37-111](https://huggingface.co/datasets/Bioconductor/ensembl-grch37-111) | Human on GRCh37 |
+| [Bioconductor/ensembl-grch37-116](https://huggingface.co/datasets/Bioconductor/ensembl-grch37-116) | Human on GRCh37 |
 
 | File | What it does |
 |---|---|
@@ -16,6 +16,7 @@ answers against Ensembl's. The query code is in `biomaRt` itself (`R/parquet_fil
 | `cards/` | The dataset cards |
 | `check.R` | Compares `biomaRt`'s answers with the recorded ones |
 | `install_test.R` | Tests an installed `biomaRt` against the published files; CI runs it on Linux, macOS and Windows |
+| `compare_live.R` | Compares every GRCh37 column with Ensembl's live server; takes days |
 | `bench.R` | Times the mined package queries against Hugging Face, with an empty cache and a full one |
 
 Not included: sequences, the variation tables (the GRCh37 ones alone are 565 GB as text) and the other marts.
@@ -74,9 +75,10 @@ are errors in both. One doesn't: `real-a1b738` has an extra blank row here, whic
 single-column result. 18 queries that need sequences or a second dataset were skipped, and 7 have no
 recorded answer.
 
-**Correctness, GRCh37 (release 111):** a random sample of 105 queries, 96 of them answered by
-`grch37.ensembl.org`. 56 match, 39 are errors in both (14 worded differently), and `real-a1b738` differs as
-above. That is a much smaller test than the one for 116.
+**Correctness, GRCh37 (release 116):** Ensembl published no GRCh37 mart dump for 116, so the tables come from the
+111 dump, the newest complete one. Every attribute and yes/no filter was then compared with the live 116 server:
+1,967 queries, 39 million rows, no differences. Four paralog queries never got an answer, and 73 of the 118
+attribute queries leave out patches and unplaced scaffolds. See `grch37-116-comparison.tsv`.
 
 **Speed:** 131 mined package queries for human, through `biomaRt`, downloading from Hugging Face:
 
